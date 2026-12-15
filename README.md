@@ -45,10 +45,10 @@ my-docs/
 ## What to expect
 
 - **One level only.** Only the pages linked directly from the start page are downloaded. Links inside those pages are not followed.
-- **Only root-relative links.** Links starting with `/` are followed. Relative links (`page.html`), links to other sites and `mailto:` links are skipped.
-- **The saved pages are not self-contained.** CSS, JavaScript and images still point at the live GitBook CDN, and the links between the saved pages point back to the site, so a copy needs a network connection. It is useful for reading the text and keeping a snapshot, not as an offline mirror of the book.
-- **No timeout.** A slow or hanging server hangs the script.
-- A page whose URL already ends in `.html` is saved as `name.html.html`.
+- **Both kinds of link are followed.** Root-relative links (`/guide/intro`) and relative ones (`intro.html`) are downloaded. Links to other sites, `#` anchors, `mailto:` and `tel:` are skipped.
+- **The saved pages are not self-contained.** This is the main limit: CSS, JavaScript and images still point at the live GitBook CDN, and the links between the saved pages point back to the site, so a copy needs a network connection. It is useful for reading the text and keeping a snapshot, not as an offline mirror of the book.
+- **Requests time out after 30 seconds.** A slow or unreachable page is reported and the run continues with the next link.
+- **File names come from the URL path**, with `/` turned into `_` and a trailing `.html` dropped, so `/guide/intro` becomes `guide_intro.html`. If two paths would produce the same name, the second gets a `-2` suffix.
 
 ## Notes on current GitBook sites
 
