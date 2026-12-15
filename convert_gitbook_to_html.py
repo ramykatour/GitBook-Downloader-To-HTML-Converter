@@ -1,61 +1,49 @@
-import sys
 import os
+import sys
+from urllib.parse import urljoin, urlparse
+
 import requests
 from bs4 import BeautifulSoup
-from urllib.parse import urlparse, urljoin
 
-def save_webpage_as_html(url, output_filename):
+
+def save_page(url, destination):
     try:
-        # Send a GET request to the URL to fetch the content
         response = requests.get(url)
-        response.raise_for_status()  # Raise an exception for 4xx and 5xx status codes
+        response.raise_for_status()
+        with open(destination, "w", encoding="utf-8") as file:
+            file.write(response.text)
+        print(f"Web page saved as {destination}")
+    except requests.exceptions.RequestException as error:
+        print(f"An error occurred: {error}")
 
-        # Save the web page content as an HTML file
-        with open(output_filename, "w", encoding="utf-8") as html_file:
-            html_file.write(response.text)
 
-        print(f"Web page saved as {output_filename}")
-    except requests.exceptions.RequestException as e:
-        print(f"An error occurred: {e}")
+def destination_for(url, output_directory):
+    path = urlparse(url).path.lstrip("/").replace("/", "_")
+    return os.path.join(output_directory, path + ".html")
 
-def convert_gitbook_to_html(base_url, output_directory):
+
+def convert(base_url, output_directory):
     try:
-        # Send a GET request to the base URL to fetch the content
         response = requests.get(base_url)
-        response.raise_for_status()  # Raise an exception for 4xx and 5xx status codes
-
-        # Parse the HTML content
-        soup = BeautifulSoup(response.text, 'html.parser')
-
-        # Find all links on the page
-        links = soup.find_all('a')
-
-        # Create the output directory if it doesn't exist
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, "html.parser")
+        links = soup.find_all("a")
         os.makedirs(output_directory, exist_ok=True)
-
-        # Iterate through the links
         for link in links:
-            href = link.get('href')
-            if href and href.startswith('/'):  # Check if the link is relative
-                full_url = urljoin(base_url, href)  # Make it an absolute URL
-                parsed_url = urlparse(full_url)
-                output_filename = os.path.join(output_directory, parsed_url.path.lstrip('/').replace('/', '_') + '.html')
+            href = link.get("href")
+            if href and href.startswith("/"):
+                full_url = urljoin(base_url, href)
+                save_page(full_url, destination_for(full_url, output_directory))
+    except requests.exceptions.RequestException as error:
+        print(f"An error occurred: {error}")
 
-                # Download and save the linked page as an HTML file
-                save_webpage_as_html(full_url, output_filename)
-
-    except requests.exceptions.RequestException as e:
-        print(f"An error occurred: {e}")
 
 def main():
     if len(sys.argv) != 3:
         print("Usage: python convert_gitbook_to_html.py <gitbook_url> <output_directory>")
         sys.exit(1)
+    convert(sys.argv[1], sys.argv[2])
 
-    gitbook_url = sys.argv[1]
-    output_directory = sys.argv[2]
-
-    convert_gitbook_to_html(gitbook_url, output_directory)
 
 if __name__ == "__main__":
     main()
